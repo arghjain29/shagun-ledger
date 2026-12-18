@@ -8,6 +8,7 @@ dist/
 # Amplify (generated per developer / per deploy)
 .amplify/
 amplify_outputs*
+prod-outputs/
 amplifyconfiguration*
 
 # env and secrets
