@@ -3,6 +3,7 @@ import { loadAllEntries, type Entry, type Family } from "../lib/client";
 import { formatDate, formatRupees } from "../lib/format";
 import EntrySheet from "./EntrySheet";
 import InviteSheet from "./InviteSheet";
+import ScanFlow from "./ScanFlow";
 
 interface Props {
   family: Family;
@@ -35,6 +36,14 @@ export default function Ledger({ family, userId, signOut }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<Sheet>({ kind: "none" });
+  const [scanning, setScanning] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
 
   const refresh = useCallback(async () => {
     try {
@@ -67,6 +76,24 @@ export default function Ledger({ family, userId, signOut }: Props) {
     }
     return { received, given };
   }, [visible]);
+
+  if (scanning) {
+    return (
+      <div className="app">
+        <ScanFlow
+          family={family}
+          userId={userId}
+          onCancel={() => setScanning(false)}
+          onSaved={(count) => {
+            setScanning(false);
+            setQuery("");
+            setNotice(`Added ${count} ${count === 1 ? "entry" : "entries"} from the scan.`);
+            void refresh();
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="app">
@@ -114,10 +141,15 @@ export default function Ledger({ family, userId, signOut }: Props) {
         {entries?.length === 0 && (
           <div className="empty">
             <p className="hand">The register is empty.</p>
-            <p>Add the first shagun you remember, or wait for the scan feature to read your old notebook.</p>
-            <button className="btn btn-primary" onClick={() => setSheet({ kind: "entry", entry: null })}>
-              Add first entry
-            </button>
+            <p>Photograph a page of your old shagun notebook, or add the first entry you remember.</p>
+            <div className="empty-actions">
+              <button className="btn btn-primary" onClick={() => setScanning(true)}>
+                Scan a notebook page
+              </button>
+              <button className="btn" onClick={() => setSheet({ kind: "entry", entry: null })}>
+                Add an entry by hand
+              </button>
+            </div>
           </div>
         )}
 
@@ -160,9 +192,20 @@ export default function Ledger({ family, userId, signOut }: Props) {
       </footer>
 
       {entries && entries.length > 0 && (
-        <button className="fab" onClick={() => setSheet({ kind: "entry", entry: null })}>
-          Add entry
-        </button>
+        <div className="fab-group">
+          <button className="fab fab-secondary" onClick={() => setSheet({ kind: "entry", entry: null })}>
+            Add entry
+          </button>
+          <button className="fab" onClick={() => setScanning(true)}>
+            Scan page
+          </button>
+        </div>
+      )}
+
+      {notice && (
+        <p className="toast" role="status">
+          {notice}
+        </p>
       )}
 
       {sheet.kind === "entry" && (
