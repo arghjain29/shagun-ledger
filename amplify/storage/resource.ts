@@ -1,8 +1,10 @@
 import { defineStorage } from "@aws-amplify/backend";
+import { scanFunction } from "../functions/scan/resource";
 
 /**
- * Notebook page photos (Amazon S3). Each signed-in person writes under
- * their own identity folder; the scan pipeline (Day 2) reads from here.
+ * Notebook page photos (Amazon S3).
+ * - notebooks/{entity_id}/*: a signed-in person's own uploads.
+ * - scans/*: pages saved by the scan function, filed by family.
  */
 export const storage = defineStorage({
   name: "shagunNotebooks",
@@ -10,5 +12,6 @@ export const storage = defineStorage({
     "notebooks/{entity_id}/*": [
       allow.entity("identity").to(["read", "write", "delete"]),
     ],
+    "scans/*": [allow.resource(scanFunction).to(["read", "write"])],
   }),
 });

@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
 import { familyFunction } from "../functions/family/resource";
+import { scanFunction } from "../functions/scan/resource";
 
 /**
  * Sharing model: every family is a Cognito group (named in `familyGroup`).
@@ -67,6 +68,32 @@ const schema = a
       .returns(a.ref("FamilyResult"))
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(familyFunction)),
+
+    ScanRow: a.customType({
+      personName: a.string().required(),
+      place: a.string(),
+      amount: a.integer().required(),
+      confidence: a.float().required(),
+      rawText: a.string().required(),
+    }),
+
+    ScanResult: a.customType({
+      photoKey: a.string().required(),
+      rows: a.ref("ScanRow").required().array().required(),
+      unmatchedLines: a.string().required().array().required(),
+      wordCount: a.integer().required(),
+    }),
+
+    // The handler checks the caller belongs to `familyGroup` before reading the photo.
+    scanPage: a
+      .mutation()
+      .arguments({
+        familyGroup: a.string().required(),
+        imageBase64: a.string().required(),
+      })
+      .returns(a.ref("ScanResult"))
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(scanFunction)),
   })
   .authorization((allow) => [allow.resource(familyFunction)]);
 
