@@ -4,6 +4,7 @@
 // in the browser bundle anyway, but it is kept out of git to avoid mixing it
 // up with the local sandbox's copy.
 import { writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 console.log(`Node ${process.versions.node}`);
@@ -20,11 +21,15 @@ if (!encoded) {
   process.exit(1);
 }
 
+// Hosting env vars are capped at 4 KB, so the value is usually gzipped
+// (made by scripts/encode-outputs.mjs). Plain base64 JSON also works.
 let outputs;
 try {
-  outputs = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  let bytes = Buffer.from(encoded.trim(), "base64");
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
+  outputs = JSON.parse(bytes.toString("utf8"));
 } catch {
-  console.error("AMPLIFY_OUTPUTS_B64 is not valid base64-encoded JSON.");
+  console.error("AMPLIFY_OUTPUTS_B64 is not valid. Regenerate it with: npm run outputs:encode");
   process.exit(1);
 }
 
