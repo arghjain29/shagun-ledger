@@ -10,6 +10,7 @@
   --margin: #e3647f;       /* red margin line */
   --ink: #1f2c7a;          /* blue ballpoint: received */
   --ink-red: #b0242f;      /* red ballpoint: given */
+  --graphite: #4f5560;     /* pencil: plans that haven't happened yet */
   --text: #24262b;
   --muted: #5d6270;
   --marigold: #f3a712;     /* genda phool: primary actions */
@@ -214,7 +215,6 @@ input {
   padding: 1.25rem;
   background: var(--page);
   border-radius: 0.75rem;
-  border-left: 4px solid var(--margin);
 }
 
 .setup-card h2 {
@@ -331,18 +331,18 @@ input {
   color: var(--ink-red);
 }
 
-/* ---------- coming up ---------- */
+/* ---------- coming up ----------
+ * Written on the same ruled page as the register: date in the margin, occasion in ink. */
 
 .coming {
-  padding: 0.9rem 1.25rem 1rem;
   border-bottom: 2px solid var(--rule);
-  background: rgb(243 167 18 / 0.07);
 }
 
 .coming-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 0.75rem 1.25rem 0.25rem;
 }
 
 .coming-head h2 {
@@ -352,73 +352,38 @@ input {
 }
 
 .coming-empty {
-  margin: 0.25rem 0 0;
+  margin: 0;
+  padding: 0 1.25rem 0.25rem;
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-.coming-list {
-  list-style: none;
-  margin: 0.4rem 0 0;
-  padding: 0;
+.coming .reminder-line {
+  padding: 0 1.25rem 0.9rem;
+}
+
+/* Planned, not yet happened: pencil instead of ballpoint. */
+.pencil .line-name {
+  color: var(--graphite);
+}
+
+.event-date {
   display: grid;
-  gap: 0.4rem;
+  justify-items: center;
+  align-content: center;
+  line-height: 1;
+  color: var(--graphite);
 }
 
-.coming-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.9rem;
-  border: none;
-  border-left: 4px solid var(--marigold);
-  border-radius: 0.4rem;
-  background: var(--page);
-  text-align: left;
-  cursor: pointer;
-}
-
-.coming-row:hover {
-  background: #fffaf0;
-}
-
-.coming-body {
-  display: grid;
-  min-width: 0;
-}
-
-.coming-title {
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.coming-meta {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.coming-give {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  white-space: nowrap;
-}
-
-.coming-give .line-turn-label {
-  color: #8a5500;
-  font-weight: 600;
-}
-
-.coming-amount {
+.event-day {
   font-family: var(--font-hand);
   font-weight: 700;
-  font-size: 1.3rem;
-  color: #8a5500;
+  font-size: 1.55rem;
+}
+
+.event-month {
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
 }
 
 .reminder-line {
@@ -452,11 +417,12 @@ input {
   margin: 0;
 }
 
+/* Looks like the email it is: a plain bordered message. */
 .sent-preview {
   padding: 0.9rem 1rem;
+  border: 1px solid #d5dae3;
   border-radius: 0.5rem;
-  background: #f3f5f9;
-  border-left: 4px solid var(--ink);
+  background: var(--page);
 }
 
 .sent-status {
@@ -507,13 +473,17 @@ input {
 }
 
 /* The page: ruled lines plus a red margin, drawn with CSS so empty space still looks like paper. */
-.register {
+.register,
+.coming-lines {
   --margin-x: 5.25rem;
-  flex: 1;
-  position: relative;
   background-image:
     linear-gradient(to right, transparent calc(var(--margin-x) - 1px), var(--margin) calc(var(--margin-x) - 1px), var(--margin) calc(var(--margin-x) + 1px), transparent calc(var(--margin-x) + 1px)),
     repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+}
+
+.register {
+  flex: 1;
+  position: relative;
   padding-bottom: 6rem;
 }
 
@@ -603,19 +573,9 @@ input {
   white-space: nowrap;
 }
 
-.line-turn .line-amount {
-  padding-left: 0;
-  color: #8a5500;
-}
-
 .line-turn-label {
   font-size: 0.8rem;
   color: var(--muted);
-}
-
-.line-turn-yours .line-turn-label {
-  color: #8a5500;
-  font-weight: 600;
 }
 
 .empty {
@@ -836,7 +796,6 @@ input {
 
 .scan-row.unsure {
   background: rgb(243 167 18 / 0.12);
-  box-shadow: inset 4px 0 0 var(--marigold);
 }
 
 .scan-flag {
@@ -922,17 +881,6 @@ input {
   background: rgb(36 38 43 / 0.45);
 }
 
-.sheet[open] {
-  animation: sheet-in 180ms ease-out;
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translateY(2rem);
-    opacity: 0;
-  }
-}
-
 .sheet-body {
   padding: 1.25rem 1.25rem 1.5rem;
 }
@@ -1014,27 +962,23 @@ input {
   color: var(--muted);
 }
 
+/* Plain type, no box: the handwritten amount carries it. */
 .turn {
-  margin: 0 0 1rem;
-  padding: 1rem 1.1rem;
-  border-radius: 0.6rem;
+  margin: 0 0 1.1rem;
 }
 
 .turn p {
   margin: 0;
 }
 
-.turn-yours {
-  background: rgb(243 167 18 / 0.14);
-  border-left: 4px solid var(--marigold);
-}
-
-.turn-theirs {
-  background: #f3f5f9;
-  border-left: 4px solid var(--rule);
-}
-
 .turn-head {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.turn-theirs .turn-head {
+  color: var(--text);
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -1133,7 +1077,8 @@ input {
     border-radius: 1rem;
   }
 
-  .register {
+  .register,
+  .coming-lines {
     --margin-x: 6.5rem;
   }
 
@@ -1148,8 +1093,132 @@ input {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* "Give ₹5,101" in the People list: a suggestion, so a tag rather than register ink. */
+.suggest-tag {
+  padding: 0.2rem 0.65rem;
+  margin-left: 0.75rem;
+  border-radius: 999px;
+  background: rgb(243 167 18 / 0.18);
+  color: #7a4d00;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- motion ----------
+ * Only where it shows what is happening or what just changed.
+ * Everything here is skipped for people who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .fab,
+  .cover-btn,
+  .view-switch button {
+    transition:
+      transform 120ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .btn:active:not(:disabled),
+  .fab:active,
+  .cover-btn:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  .line,
+  .history-row {
+    transition: background-color 150ms ease-out;
+  }
+
+  /* Sheets rise from the bottom on phones, and the page behind dims. */
   .sheet[open] {
-    animation: none;
+    animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet[open]::backdrop {
+    animation: fade-in 200ms ease-out;
+  }
+
+  /* While Textract reads the page, a marigold line sweeps it like a scanner. */
+  .scan-photo.is-reading::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--marigold);
+    box-shadow: 0 0 18px 6px rgb(243 167 18 / 0.55);
+    animation: scan-sweep 1.6s ease-in-out infinite alternate;
+  }
+
+  .scan-reading {
+    animation: fade-in 250ms ease-out;
+  }
+
+  /* Rows read from the page arrive one after another. */
+  .scan-row {
+    animation: rise-in 260ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  /* Entries just saved glow, then settle into the page. */
+  .line.fresh {
+    animation: ink-in 2.4s ease-out;
+  }
+
+  .toast {
+    animation: toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sent-preview {
+    animation: rise-in 220ms ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scan-sweep {
+  from {
+    top: 2%;
+  }
+  to {
+    top: 97%;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(0.6rem);
+    opacity: 0;
+  }
+}
+
+@keyframes ink-in {
+  0%,
+  35% {
+    background-color: rgb(243 167 18 / 0.3);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translate(-50%, 1rem);
+    opacity: 0;
   }
 }

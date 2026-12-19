@@ -8,7 +8,8 @@ interface Props {
   familyGroup: string;
   userId: string;
   onClose: () => void;
-  onSaved: () => void;
+  /** Called with the saved entry's ID (none after a delete). */
+  onSaved: (id?: string) => void;
 }
 
 export default function EntrySheet({ entry, familyGroup, userId, onClose, onSaved }: Props) {
@@ -43,7 +44,7 @@ export default function EntrySheet({ entry, familyGroup, userId, onClose, onSave
       note: note.trim() || null,
     };
 
-    const { errors } = editing
+    const { data, errors } = editing
       ? await client.models.Entry.update({ id: entry.id, familyGroup, ...fields })
       : await client.models.Entry.create({ familyGroup, addedBy: userId, ...fields });
 
@@ -53,7 +54,7 @@ export default function EntrySheet({ entry, familyGroup, userId, onClose, onSave
       setBusy(null);
       return;
     }
-    onSaved();
+    onSaved(data?.id);
   }
 
   async function remove() {

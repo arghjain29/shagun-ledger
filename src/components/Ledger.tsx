@@ -54,12 +54,24 @@ export default function Ledger({ family, userId, signOut }: Props) {
   const [view, setView] = useState<View>("entries");
   // After editing an entry opened from a person's history, go back to that person.
   const [returnToPerson, setReturnToPerson] = useState<string | null>(null);
+  // Entries just added or edited glow briefly so you can see what changed.
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!notice) return;
     const t = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(t);
   }, [notice]);
+
+  useEffect(() => {
+    if (fresh.size === 0) return;
+    const t = window.setTimeout(() => setFresh(new Set()), 2600);
+    return () => window.clearTimeout(t);
+  }, [fresh]);
+
+  function markFresh(ids: (string | undefined)[]) {
+    setFresh(new Set(ids.filter((id): id is string => !!id)));
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -116,11 +128,12 @@ export default function Ledger({ family, userId, signOut }: Props) {
           family={family}
           userId={userId}
           onCancel={() => setScanning(false)}
-          onSaved={(count) => {
+          onSaved={(count, ids) => {
             setScanning(false);
             setQuery("");
+            setView("entries");
             setNotice(`Added ${count} ${count === 1 ? "entry" : "entries"} from the scan.`);
-            void refresh();
+            void refresh().then(() => markFresh(ids));
           }}
         />
       </div>
@@ -224,9 +237,9 @@ export default function Ledger({ family, userId, signOut }: Props) {
                     <span className="line-meta">{person.places.join(", ")}</span>
                   </span>
                   {person.turn.kind === "yours" ? (
-                    <span className="line-turn line-turn-yours">
-                      <span className="line-turn-label">Your turn</span>
-                      <span className="line-amount">{formatRupees(person.turn.suggested)}</span>
+                    // A suggestion, not a stored amount: shown as a tag, not in register ink.
+                    <span className="suggest-tag" title="Suggested amount to give them next">
+                      Give {formatRupees(person.turn.suggested)}
                     </span>
                   ) : (
                     <span className="line-turn">
@@ -243,7 +256,10 @@ export default function Ledger({ family, userId, signOut }: Props) {
           <ol className="lines">
             {visible.map((entry) => (
               <li key={entry.id}>
-                <button className="line" onClick={() => setSheet({ kind: "entry", entry })}>
+                <button
+                  className={`line${fresh.has(entry.id) ? " fresh" : ""}`}
+                  onClick={() => setSheet({ kind: "entry", entry })}
+                >
                   <span className="line-date">{formatDate(entry.eventDate)}</span>
                   <span className="line-body">
                     <span className="line-name">{entry.personName}</span>
@@ -296,8 +312,9 @@ export default function Ledger({ family, userId, signOut }: Props) {
           familyGroup={family.familyGroup}
           userId={userId}
           onClose={closeEntrySheet}
-          onSaved={() => {
+          onSaved={(id) => {
             closeEntrySheet();
+            markFresh([id]);
             void refresh();
           }}
         />

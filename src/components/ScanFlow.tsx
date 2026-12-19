@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { client, firstError, type Direction, type Family } from "../lib/client";
 import { formatRupees, todayIso } from "../lib/format";
 import { prepareImage } from "../lib/image";
@@ -7,7 +7,8 @@ interface Props {
   family: Family;
   userId: string;
   onCancel: () => void;
-  onSaved: (count: number) => void;
+  /** IDs of the entries created, so the register can highlight them. */
+  onSaved: (count: number, ids: string[]) => void;
 }
 
 interface ReviewRow {
@@ -177,7 +178,7 @@ export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
       setRows((current) => current.filter((r) => !(r.include && savedNames.has(r.personName.trim()))));
       return;
     }
-    onSaved(entries.length);
+    onSaved(entries.length, results.map((r) => r.data!.id));
   }
 
   return (
@@ -221,7 +222,7 @@ export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
 
       {stage.kind !== "pick" && (
         <div className="scan-layout">
-          <figure className="scan-photo">
+          <figure className={`scan-photo${stage.kind === "reading" ? " is-reading" : ""}`}>
             <img src={stage.previewUrl} alt="The notebook page you scanned" />
             {stage.kind === "reading" && (
               <figcaption className="scan-reading" role="status">
@@ -277,10 +278,14 @@ export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
               </div>
 
               <ol className="scan-rows">
-                {rows.map((r) => {
+                {rows.map((r, i) => {
                   const unsure = r.confidence !== null && r.confidence < LOW_CONFIDENCE;
                   return (
-                    <li key={r.key} className={`scan-row${unsure ? " unsure" : ""}${r.include ? "" : " skipped"}`}>
+                    <li
+                      key={r.key}
+                      className={`scan-row${unsure ? " unsure" : ""}${r.include ? "" : " skipped"}`}
+                      style={{ "--i": Math.min(i, 12) } as CSSProperties}
+                    >
                       <label className="scan-include">
                         <input
                           type="checkbox"
