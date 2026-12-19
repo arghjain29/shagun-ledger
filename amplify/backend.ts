@@ -54,16 +54,10 @@ reminderTopic.grantPublish(reminderLambda);
 backend.reminderFunction.addEnvironment("REMINDER_TOPIC_ARN", reminderTopic.topicArn);
 backend.reminderFunction.addEnvironment("USER_POOL_ID", userPool.userPoolId);
 reminderLambda.addToRolePolicy(
+  // IAM evaluates GetSubscriptionAttributes against the topic's ARN, not the subscription's.
   new PolicyStatement({
-    actions: ["sns:Subscribe", "sns:ListSubscriptionsByTopic"],
+    actions: ["sns:Subscribe", "sns:ListSubscriptionsByTopic", "sns:GetSubscriptionAttributes"],
     resources: [reminderTopic.topicArn],
-  }),
-);
-reminderLambda.addToRolePolicy(
-  // Subscription ARNs are "<topic arn>:<id>".
-  new PolicyStatement({
-    actions: ["sns:GetSubscriptionAttributes"],
-    resources: [`${reminderTopic.topicArn}:*`],
   }),
 );
 reminderLambda.addToRolePolicy(
