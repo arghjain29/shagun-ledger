@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
 import { familyFunction } from "../functions/family/resource";
 import { scanFunction } from "../functions/scan/resource";
+import { reminderFunction } from "../functions/reminders/resource";
 
 /**
  * Sharing model: every family is a Cognito group (named in `familyGroup`).
@@ -44,6 +45,8 @@ const schema = a
         title: a.string().required(),
         personName: a.string(),
         date: a.date().required(),
+        /** Set when the reminder email goes out, so the daily run sends it only once. */
+        remindedAt: a.datetime(),
       })
       .secondaryIndexes((index) => [index("familyGroup")])
       .authorization((allow) => [allow.groupDefinedIn("familyGroup")]),
@@ -94,8 +97,43 @@ const schema = a
       .returns(a.ref("ScanResult"))
       .authorization((allow) => [allow.authenticated()])
       .handler(a.handler.function(scanFunction)),
+
+    ReminderResult: a.customType({
+      /** Confirmed email subscribers the reminder went to (0 = nobody has confirmed yet). */
+      sentTo: a.integer().required(),
+      subject: a.string().required(),
+      message: a.string().required(),
+    }),
+
+    SubscriptionStatus: a.customType({
+      email: a.string().required(),
+      /** "none", "pending" (confirmation email sent) or "confirmed". */
+      status: a.string().required(),
+    }),
+
+    // Each handler checks the caller belongs to the family before acting.
+    subscribeReminders: a
+      .mutation()
+      .arguments({ familyGroup: a.string().required() })
+      .returns(a.ref("SubscriptionStatus"))
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(reminderFunction)),
+
+    reminderStatus: a
+      .query()
+      .arguments({ familyGroup: a.string().required() })
+      .returns(a.ref("SubscriptionStatus"))
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(reminderFunction)),
+
+    sendReminderNow: a
+      .mutation()
+      .arguments({ eventId: a.id().required() })
+      .returns(a.ref("ReminderResult"))
+      .authorization((allow) => [allow.authenticated()])
+      .handler(a.handler.function(reminderFunction)),
   })
-  .authorization((allow) => [allow.resource(familyFunction)]);
+  .authorization((allow) => [allow.resource(familyFunction), allow.resource(reminderFunction)]);
 
 export type Schema = ClientSchema<typeof schema>;
 
