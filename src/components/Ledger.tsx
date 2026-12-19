@@ -160,6 +160,7 @@ export default function Ledger({ family, userId, signOut }: Props) {
 
       {entries && entries.length > 0 && (
         <ComingUp
+          familyGroup={family.familyGroup}
           events={events}
           people={allPeople}
           today={todayIso()}

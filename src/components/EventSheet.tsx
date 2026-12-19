@@ -18,8 +18,20 @@ export default function EventSheet({ event, familyGroup, knownPeople, onClose, o
   const [title, setTitle] = useState(event?.title ?? "");
   const [date, setDate] = useState(event?.date ?? "");
   const [personName, setPersonName] = useState(event?.personName ?? "");
-  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ sentTo: number; subject: string; message: string } | null>(null);
+
+  async function sendNow() {
+    if (!event) return;
+    setBusy("send");
+    setError(null);
+    const { data, errors } = await client.mutations.sendReminderNow({ eventId: event.id });
+    const err = firstError(errors);
+    if (err || !data) setError(err ?? "Couldn't send the reminder.");
+    else setSent(data);
+    setBusy(null);
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -105,6 +117,27 @@ export default function EventSheet({ event, familyGroup, knownPeople, onClose, o
         <p className="field-hint">
           Use the same name as in your register, and the reminder will include what they gave you.
         </p>
+
+        {editing && (
+          <div className="send-now">
+            <button type="button" className="btn" onClick={sendNow} disabled={busy !== null}>
+              {busy === "send" ? "Sending…" : "Send reminder now"}
+            </button>
+            {event.remindedAt && !sent && <span className="field-hint">A reminder was already sent for this event.</span>}
+          </div>
+        )}
+
+        {sent && (
+          <div className="sent-preview" role="status">
+            <p className="sent-status">
+              {sent.sentTo > 0
+                ? `Emailed to ${sent.sentTo} ${sent.sentTo === 1 ? "person" : "people"}.`
+                : "Nobody has confirmed email reminders yet, so nothing was sent. This is what the email says:"}
+            </p>
+            <p className="sent-subject">{sent.subject}</p>
+            <pre className="sent-message">{sent.message}</pre>
+          </div>
+        )}
 
         {error && (
           <p className="error" role="alert">

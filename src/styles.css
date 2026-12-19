@@ -421,6 +421,61 @@ input {
   color: #8a5500;
 }
 
+.reminder-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.reminder-pending {
+  color: #7a4d00;
+}
+
+.btn-small {
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  font-size: 0.95rem;
+}
+
+.send-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.send-now .field-hint {
+  margin: 0;
+}
+
+.sent-preview {
+  padding: 0.9rem 1rem;
+  border-radius: 0.5rem;
+  background: #f3f5f9;
+  border-left: 4px solid var(--ink);
+}
+
+.sent-status {
+  margin: 0 0 0.5rem;
+  font-weight: 500;
+}
+
+.sent-subject {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.sent-message {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+}
+
 .field-hint {
   margin: -0.4rem 0 0;
   font-size: 0.85rem;

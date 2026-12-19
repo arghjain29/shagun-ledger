@@ -1,8 +1,10 @@
 import type { Entry, UpcomingEvent } from "../lib/client";
 import { formatDate, formatRupees, whenFromToday } from "../lib/format";
 import { personKey, type Person } from "../lib/people";
+import ReminderSignup from "./ReminderSignup";
 
 interface Props {
+  familyGroup: string;
   events: UpcomingEvent[];
   people: Person<Entry>[];
   today: string;
@@ -11,7 +13,7 @@ interface Props {
 }
 
 /** Upcoming occasions, soonest first, with what to give when it's your turn. */
-export default function ComingUp({ events, people, today, onAdd, onOpen }: Props) {
+export default function ComingUp({ familyGroup, events, people, today, onAdd, onOpen }: Props) {
   const upcoming = events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
   return (
@@ -54,6 +56,8 @@ export default function ComingUp({ events, people, today, onAdd, onOpen }: Props
           })}
         </ul>
       )}
+
+      <ReminderSignup familyGroup={familyGroup} />
     </section>
   );
 }
