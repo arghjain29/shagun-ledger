@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { loadAllEntries, type Entry, type Family } from "../lib/client";
-import { formatDate, formatRupees } from "../lib/format";
+import { loadAllEntries, loadEvents, type Entry, type Family, type UpcomingEvent } from "../lib/client";
+import { formatDate, formatRupees, todayIso } from "../lib/format";
 import { groupByPerson } from "../lib/people";
+import ComingUp from "./ComingUp";
 import EntrySheet from "./EntrySheet";
+import EventSheet from "./EventSheet";
 import InviteSheet from "./InviteSheet";
 import PersonSheet from "./PersonSheet";
 import ScanFlow from "./ScanFlow";
@@ -17,6 +19,7 @@ type Sheet =
   | { kind: "none" }
   | { kind: "entry"; entry: Entry | null }
   | { kind: "invite" }
+  | { kind: "event"; event: UpcomingEvent | null }
   /** Keyed by person so the sheet shows fresh data after an entry is edited. */
   | { kind: "person"; key: string };
 
@@ -42,6 +45,7 @@ function byNewest(a: Entry, b: Entry): number {
 
 export default function Ledger({ family, userId, signOut }: Props) {
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sheet, setSheet] = useState<Sheet>({ kind: "none" });
@@ -59,7 +63,12 @@ export default function Ledger({ family, userId, signOut }: Props) {
 
   const refresh = useCallback(async () => {
     try {
-      setEntries(await loadAllEntries(family.familyGroup));
+      const [loadedEntries, loadedEvents] = await Promise.all([
+        loadAllEntries(family.familyGroup),
+        loadEvents(family.familyGroup),
+      ]);
+      setEntries(loadedEntries);
+      setEvents(loadedEvents);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -148,6 +157,16 @@ export default function Ledger({ family, userId, signOut }: Props) {
           <span className="totals-amount ink-given">{formatRupees(totals.given)}</span>
         </div>
       </section>
+
+      {entries && entries.length > 0 && (
+        <ComingUp
+          events={events}
+          people={allPeople}
+          today={todayIso()}
+          onAdd={() => setSheet({ kind: "event", event: null })}
+          onOpen={(event) => setSheet({ kind: "event", event })}
+        />
+      )}
 
       {entries && entries.length > 0 && (
         <div className="view-switch" role="group" aria-label="Show the register by">
@@ -296,6 +315,19 @@ export default function Ledger({ family, userId, signOut }: Props) {
 
       {sheet.kind === "invite" && (
         <InviteSheet family={family} onClose={() => setSheet({ kind: "none" })} />
+      )}
+
+      {sheet.kind === "event" && (
+        <EventSheet
+          event={sheet.event}
+          familyGroup={family.familyGroup}
+          knownPeople={allPeople.map((p) => p.name)}
+          onClose={() => setSheet({ kind: "none" })}
+          onSaved={() => {
+            setSheet({ kind: "none" });
+            void refresh();
+          }}
+        />
       )}
     </div>
   );

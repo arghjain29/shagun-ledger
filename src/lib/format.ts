@@ -22,6 +22,19 @@ export function formatDate(isoDate: string | null | undefined): string {
   return shortDate.format(d);
 }
 
+/** Whole days from one YYYY-MM-DD date to another. */
+export function daysBetween(fromIso: string, toIso: string): number {
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
+}
+
+/** "today", "tomorrow", "in 5 days". */
+export function whenFromToday(isoDate: string, today: string): string {
+  const days = daysBetween(today, isoDate);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}
+
 export function todayIso(): string {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);

@@ -331,6 +331,102 @@ input {
   color: var(--ink-red);
 }
 
+/* ---------- coming up ---------- */
+
+.coming {
+  padding: 0.9rem 1.25rem 1rem;
+  border-bottom: 2px solid var(--rule);
+  background: rgb(243 167 18 / 0.07);
+}
+
+.coming-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coming-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.coming-empty {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.coming-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.coming-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border: none;
+  border-left: 4px solid var(--marigold);
+  border-radius: 0.4rem;
+  background: var(--page);
+  text-align: left;
+  cursor: pointer;
+}
+
+.coming-row:hover {
+  background: #fffaf0;
+}
+
+.coming-body {
+  display: grid;
+  min-width: 0;
+}
+
+.coming-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coming-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.coming-give {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.coming-give .line-turn-label {
+  color: #8a5500;
+  font-weight: 600;
+}
+
+.coming-amount {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: #8a5500;
+}
+
+.field-hint {
+  margin: -0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .view-switch {
   display: flex;
   gap: 0.25rem;

@@ -7,6 +7,7 @@ export const client = generateClient<Schema>();
 export type Family = Schema["Family"]["type"];
 export type Entry = Schema["Entry"]["type"];
 export type Direction = NonNullable<Entry["direction"]>;
+export type UpcomingEvent = Schema["UpcomingEvent"]["type"];
 
 /** Family groups this person belongs to, read from their Cognito ID token. */
 export async function getFamilyGroups(forceRefresh = false): Promise<string[]> {
@@ -20,6 +21,22 @@ export async function getFamilyGroups(forceRefresh = false): Promise<string[]> {
 export function firstError(errors?: readonly { message: string }[] | null): string | null {
   if (!errors?.length) return null;
   return errors[0].message;
+}
+
+export async function loadEvents(familyGroup: string): Promise<UpcomingEvent[]> {
+  const all: UpcomingEvent[] = [];
+  let nextToken: string | null | undefined;
+  do {
+    const { data, errors, nextToken: next } = await client.models.UpcomingEvent.listUpcomingEventByFamilyGroup(
+      { familyGroup },
+      { limit: 200, nextToken },
+    );
+    const err = firstError(errors);
+    if (err) throw new Error(err);
+    all.push(...data);
+    nextToken = next;
+  } while (nextToken);
+  return all;
 }
 
 export async function loadAllEntries(familyGroup: string): Promise<Entry[]> {
