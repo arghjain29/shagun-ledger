@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Large-size version (home screen, app icons): same mark, with a ₹ on the coin.
+       Full-bleed square: iOS and Android apply their own masks, so the artwork is
+       scaled into the middle safe area. -->
+  <rect width="64" height="64" fill="#8E1B2B"/>
+  <g transform="translate(32 33) scale(0.84) translate(-32 -33)">
+    <rect x="8" y="11" width="48" height="32" rx="4" fill="#FFF7EA"/>
+    <path d="M9.5 13.5 32 29.5 54.5 13.5" fill="none" stroke="#D2A36B" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="32" cy="45" r="11" fill="#F3A712" stroke="#8E1B2B" stroke-width="3.5"/>
+    <circle cx="32" cy="45" r="7.6" fill="none" stroke="#C98500" stroke-width="0.9"/>
+    <!-- ₹: two bars, the bowl, and the leg -->
+    <g fill="none" stroke="#6E1220" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28.6 40.4 H35.6"/>
+      <path d="M28.6 43.2 H35.6"/>
+      <path d="M29.6 40.4 C34.4 40.4 34.4 46.4 29.6 46.4 H28.8 L34.6 50.4"/>
+    </g>
+  </g>
+</svg>
