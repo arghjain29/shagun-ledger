@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadAllEntries, type Entry, type Family } from "../lib/client";
 import { formatDate, formatRupees } from "../lib/format";
+import { groupByPerson } from "../lib/people";
 import EntrySheet from "./EntrySheet";
 import InviteSheet from "./InviteSheet";
+import PersonSheet from "./PersonSheet";
 import ScanFlow from "./ScanFlow";
 
 interface Props {
@@ -11,7 +13,14 @@ interface Props {
   signOut: () => void;
 }
 
-type Sheet = { kind: "none" } | { kind: "entry"; entry: Entry | null } | { kind: "invite" };
+type Sheet =
+  | { kind: "none" }
+  | { kind: "entry"; entry: Entry | null }
+  | { kind: "invite" }
+  /** Keyed by person so the sheet shows fresh data after an entry is edited. */
+  | { kind: "person"; key: string };
+
+type View = "entries" | "people";
 
 function matches(entry: Entry, query: string): boolean {
   if (!query) return true;
@@ -38,6 +47,9 @@ export default function Ledger({ family, userId, signOut }: Props) {
   const [sheet, setSheet] = useState<Sheet>({ kind: "none" });
   const [scanning, setScanning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [view, setView] = useState<View>("entries");
+  // After editing an entry opened from a person's history, go back to that person.
+  const [returnToPerson, setReturnToPerson] = useState<string | null>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -76,6 +88,17 @@ export default function Ledger({ family, userId, signOut }: Props) {
     }
     return { received, given };
   }, [visible]);
+
+  // The list follows the search; the person sheet always shows a person's full history.
+  const people = useMemo(() => groupByPerson(visible), [visible]);
+  const allPeople = useMemo(() => groupByPerson(entries ?? []), [entries]);
+  const openPerson = sheet.kind === "person" ? allPeople.find((p) => p.key === sheet.key) : undefined;
+  const owedCount = people.filter((p) => p.turn.kind === "yours").length;
+
+  function closeEntrySheet() {
+    setSheet(returnToPerson ? { kind: "person", key: returnToPerson } : { kind: "none" });
+    setReturnToPerson(null);
+  }
 
   if (scanning) {
     return (
@@ -126,6 +149,17 @@ export default function Ledger({ family, userId, signOut }: Props) {
         </div>
       </section>
 
+      {entries && entries.length > 0 && (
+        <div className="view-switch" role="group" aria-label="Show the register by">
+          <button aria-pressed={view === "entries"} onClick={() => setView("entries")}>
+            Entries
+          </button>
+          <button aria-pressed={view === "people"} onClick={() => setView("people")}>
+            People{owedCount > 0 ? ` (${owedCount} to return)` : ""}
+          </button>
+        </div>
+      )}
+
       <main className="register">
         {error && (
           <p className="error" role="alert">
@@ -157,7 +191,35 @@ export default function Ledger({ family, userId, signOut }: Props) {
           <p className="status-line">Nothing matches "{query}". Try a shorter name or the village.</p>
         )}
 
-        {visible.length > 0 && (
+        {view === "people" && people.length > 0 && (
+          <ol className="lines">
+            {people.map((person) => (
+              <li key={person.key}>
+                <button className="line" onClick={() => setSheet({ kind: "person", key: person.key })}>
+                  <span className="line-date">
+                    {person.entries.length} {person.entries.length === 1 ? "entry" : "entries"}
+                  </span>
+                  <span className="line-body">
+                    <span className="line-name">{person.name}</span>
+                    <span className="line-meta">{person.places.join(", ")}</span>
+                  </span>
+                  {person.turn.kind === "yours" ? (
+                    <span className="line-turn line-turn-yours">
+                      <span className="line-turn-label">Your turn</span>
+                      <span className="line-amount">{formatRupees(person.turn.suggested)}</span>
+                    </span>
+                  ) : (
+                    <span className="line-turn">
+                      <span className="line-turn-label">Their turn</span>
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {view === "entries" && visible.length > 0 && (
           <ol className="lines">
             {visible.map((entry) => (
               <li key={entry.id}>
@@ -213,10 +275,21 @@ export default function Ledger({ family, userId, signOut }: Props) {
           entry={sheet.entry}
           familyGroup={family.familyGroup}
           userId={userId}
-          onClose={() => setSheet({ kind: "none" })}
+          onClose={closeEntrySheet}
           onSaved={() => {
-            setSheet({ kind: "none" });
+            closeEntrySheet();
             void refresh();
+          }}
+        />
+      )}
+
+      {openPerson && (
+        <PersonSheet
+          person={openPerson}
+          onClose={() => setSheet({ kind: "none" })}
+          onEditEntry={(entry) => {
+            setReturnToPerson(openPerson.key);
+            setSheet({ kind: "entry", entry });
           }}
         />
       )}

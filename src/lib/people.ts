@@ -14,11 +14,11 @@ export interface PersonEntry {
   createdAt?: string | null;
 }
 
-export type Turn =
+export type Turn<E extends PersonEntry = PersonEntry> =
   /** They gave last: you owe a return gift. */
-  | { kind: "yours"; lastReceived: PersonEntry; suggested: number }
+  | { kind: "yours"; lastReceived: E; suggested: number }
   /** You gave last (or only gave): nothing due from you. */
-  | { kind: "theirs"; lastGiven: PersonEntry }
+  | { kind: "theirs"; lastGiven: E }
   /** Nothing to compare (shouldn't happen for a person with entries). */
   | { kind: "none" };
 
@@ -31,7 +31,7 @@ export interface Person<E extends PersonEntry = PersonEntry> {
   received: number;
   given: number;
   lastActivity: string;
-  turn: Turn;
+  turn: Turn<E>;
 }
 
 /** "Sharma  Ji" and "sharma ji" are the same person. */
@@ -60,7 +60,7 @@ function newestFirst(a: PersonEntry, b: PersonEntry): number {
   return whenOf(b).localeCompare(whenOf(a)) || (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
 }
 
-export function turnFor(entries: PersonEntry[]): Turn {
+export function turnFor<E extends PersonEntry>(entries: E[]): Turn<E> {
   const sorted = [...entries].sort(newestFirst);
   const lastReceived = sorted.find((e) => e.direction !== "given");
   const lastGiven = sorted.find((e) => e.direction === "given");
