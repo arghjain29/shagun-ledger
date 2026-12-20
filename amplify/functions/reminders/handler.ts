@@ -109,7 +109,8 @@ async function familySubscriptions(familyGroup: string) {
       if (s.Protocol !== "email" || !s.Endpoint || !s.SubscriptionArn) continue;
       const email = s.Endpoint.toLowerCase();
       if (!s.SubscriptionArn.startsWith("arn:")) {
-        pending.push(email);
+        // Not yet confirmed. Unsubscribed ones linger as "Deleted" for a while: those don't count.
+        if (s.SubscriptionArn === "PendingConfirmation") pending.push(email);
         continue;
       }
       const attrs = await sns.send(new GetSubscriptionAttributesCommand({ SubscriptionArn: s.SubscriptionArn }));
