@@ -1,4 +1,4 @@
-# Shagun Ledger
+![Shagun Ledger: your family's shagun notebook, shared, searchable and never forgotten.](docs/banner.png)
 
 Photograph your family's handwritten shagun notebook. AWS reads the page, the whole family shares one searchable register, and before the next wedding you get an email saying what that family gave you last time, and what to give back.
 
