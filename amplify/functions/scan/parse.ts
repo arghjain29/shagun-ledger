@@ -39,24 +39,73 @@ export interface TextractBlockLike {
   BlockType?: string;
   Text?: string;
   Confidence?: number;
-  Geometry?: { BoundingBox?: { Left?: number; Top?: number; Width?: number; Height?: number } };
+  Geometry?: {
+    BoundingBox?: { Left?: number; Top?: number; Width?: number; Height?: number };
+    /** Corners in reading order: top-left, top-right, bottom-right, bottom-left of the text. */
+    Polygon?: { X?: number; Y?: number }[];
+  };
 }
 
-export function wordsFromBlocks(blocks: TextractBlockLike[]): Word[] {
-  const words: Word[] = [];
-  for (const b of blocks) {
-    const box = b.Geometry?.BoundingBox;
-    if (b.BlockType !== "WORD" || !b.Text || !box) continue;
-    words.push({
+/** Below this tilt the page is treated as level, so straight photos are read exactly as before. */
+const LEVEL_RADIANS = (0.75 * Math.PI) / 180;
+
+/**
+ * Hand-held photos are rarely level, and a phone held sideways turns the page a quarter turn.
+ * Rows are rebuilt from vertical position, so a tilted page mixes words from neighbouring lines.
+ * Textract gives each word's corners in reading order, so the direction of the text tells us
+ * how far the page is turned; rotating every word back by that angle makes the lines level again.
+ *
+ * `aspect` is the photo's width / height: Textract's coordinates are fractions of each side,
+ * so x is scaled by it to measure angles in real proportions.
+ */
+export function wordsFromBlocks(blocks: TextractBlockLike[], aspect = 1): Word[] {
+  const found = blocks.filter(
+    (b): b is TextractBlockLike & { Text: string } =>
+      b.BlockType === "WORD" && !!b.Text && !!b.Geometry?.BoundingBox,
+  );
+
+  const corners = found.map((b) => {
+    const poly = b.Geometry?.Polygon;
+    if (poly && poly.length >= 4) return poly.map((p) => ({ x: (p.X ?? 0) * aspect, y: p.Y ?? 0 }));
+    const box = b.Geometry!.BoundingBox!;
+    const [l, t, w, h] = [(box.Left ?? 0) * aspect, box.Top ?? 0, (box.Width ?? 0) * aspect, box.Height ?? 0];
+    return [
+      { x: l, y: t },
+      { x: l + w, y: t },
+      { x: l + w, y: t + h },
+      { x: l, y: t + h },
+    ];
+  });
+
+  // Direction of the text, summed over every word: longer words count for more, and stray
+  // words at odd angles are outvoted by the page's lines.
+  let dx = 0;
+  let dy = 0;
+  for (const c of corners) {
+    dx += c[1].x - c[0].x;
+    dy += c[1].y - c[0].y;
+  }
+  const angle = dx === 0 && dy === 0 ? 0 : Math.atan2(dy, dx);
+  const turn = Math.abs(angle) < LEVEL_RADIANS ? 0 : angle;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+
+  return found.map((b, i) => {
+    // Rotate by -turn, so the text runs left to right again.
+    const pts = corners[i].map(({ x, y }) => ({ x: x * cos + y * sin, y: -x * sin + y * cos }));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    return {
       text: b.Text,
       confidence: b.Confidence ?? 0,
-      left: box.Left ?? 0,
-      top: box.Top ?? 0,
-      width: box.Width ?? 0,
-      height: box.Height ?? 0,
-    });
-  }
-  return words;
+      left: left / aspect,
+      top,
+      width: (Math.max(...xs) - left) / aspect,
+      height: Math.max(...ys) - top,
+    };
+  });
 }
 
 const MAX_AMOUNT = 10_00_000; // ₹10 lakh: anything larger is almost certainly a misread.

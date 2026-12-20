@@ -3,6 +3,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { DetectDocumentTextCommand, TextractClient } from "@aws-sdk/client-textract";
 import { env } from "$amplify/env/scan-handler";
 import type { Schema } from "../../data/resource";
+import { imageAspect } from "./image-size";
 import { parsePage, wordsFromBlocks } from "./parse";
 
 const s3 = new S3Client();
@@ -73,7 +74,7 @@ export const handler = async (event: ResolverEvent): Promise<ScanResult> => {
     textract.send(new DetectDocumentTextCommand({ Document: { Bytes: bytes } })),
   ]);
 
-  const words = wordsFromBlocks(textResult.Blocks ?? []);
+  const words = wordsFromBlocks(textResult.Blocks ?? [], imageAspect(bytes));
   const { rows, unmatchedLines } = parsePage(words);
 
   console.log(
