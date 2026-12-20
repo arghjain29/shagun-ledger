@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
 import { client, firstError, type Direction, type Family } from "../lib/client";
 import { formatRupees, todayIso } from "../lib/format";
 import { prepareImage } from "../lib/image";
@@ -49,8 +49,17 @@ function suggestOccasion(lines: string[]): { occasion: string; date: string | nu
   return null;
 }
 
+const hasCamera = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
 export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+
+  function onPicked(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow picking the same photo again
+    if (file) void read(file);
+  }
   const [stage, setStage] = useState<Stage>({ kind: "pick" });
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [direction, setDirection] = useState<Direction>("received");
@@ -190,16 +199,14 @@ export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
         <h2>Scan a notebook page</h2>
       </div>
 
+      <input ref={fileInput} type="file" accept="image/*" className="visually-hidden" onChange={onPicked} />
       <input
-        ref={fileInput}
+        ref={cameraInput}
         type="file"
         accept="image/*"
+        capture="environment"
         className="visually-hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = ""; // allow picking the same photo again
-          if (file) void read(file);
-        }}
+        onChange={onPicked}
       />
 
       {stage.kind === "pick" && (
@@ -209,9 +216,19 @@ export default function ScanFlow({ family, userId, onCancel, onSaved }: Props) {
             Lay the page flat in good light and fit the whole page in the frame. You'll check every row before
             anything is saved.
           </p>
-          <button className="btn btn-primary" onClick={() => fileInput.current?.click()}>
-            Take or choose a photo
-          </button>
+          <div className="scan-pick-actions">
+            {hasCamera && (
+              <button className="btn btn-primary" onClick={() => cameraInput.current?.click()}>
+                Take a photo
+              </button>
+            )}
+            <button
+              className={hasCamera ? "btn" : "btn btn-primary"}
+              onClick={() => fileInput.current?.click()}
+            >
+              Choose a photo
+            </button>
+          </div>
           {error && (
             <p className="error" role="alert">
               {error}
